@@ -1,0 +1,99 @@
+version: '3.8'
+
+# Reseau virtuel qui lie tous les conteneurs
+networks:
+  inception:
+    name: inception
+
+# driver : type de volume (local ou a distance)
+# o : operation
+# device : chemin vers le repertoire du volume
+volumes:
+  mariadb:
+    driver: local
+    driver_opts:
+      type: 'none'
+      o: 'bind'
+      device: '/home/sgoldenb/data/mariadb'
+  wordpress:
+    driver: local
+    driver_opts:
+      type: 'none'
+      o: 'bind'
+      device: '/home/sgoldenb/data/wordpress'
+
+# Conteneurs a demarrer avec parametres
+# build -> context : dossier du Dockerfile
+# build -> dockerfile : Dockerfile (-_-)
+# volumes : liste des volumes a attacher au service
+# depends_on : autres services dont le conteneur depend
+# networks : reseaux auxquels connecter le conteneur
+# env_file : fichier .env qui sera inclut dans celui du conteneur
+# restart : regle pour redemarrer le conteneur
+# healthcheck : commande executee dans le conteneur pour s'assurer de son bon fonctionnement
+services:
+  nginx:
+    image: nginx
+    container_name: nginx
+    build:
+      context: ./requirements/nginx
+      dockerfile: Dockerfile
+    # Donne acces au repertoire Wordpress a Nginx	
+    volumes:
+      - wordpress:/var/www/html/wordpress
+    depends_on:
+      - wordpress
+    ports:
+      - "443:443"
+    networks:
+      - inception
+    restart: unless-stopped
+    env_file: .env
+    healthcheck:
+      # Ping le service sur le port 443 en masquant les erreurs faibles mais en loggant les erreurs serrieuses, ignore le certificat ssl, silencieux (pas de barre de progression etc)
+      test: 'curl -kfsSL https://localhost:443/status'
+      interval: 5s
+      timeout: 1s
+      retries: 10
+      start_period: 5s
+
+  wordpress:
+    image: wordpress
+    container_name: wordpress
+    build:
+      context: ./requirements/wordpress
+      dockerfile: Dockerfile
+    volumes:
+      - wordpress:/var/www/html/wordpress
+    expose:
+      - "9000"
+    networks:
+      - inception
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+    # Attendre que mariadb soit OK et tourne
+      mariadb:
+        condition: service_healthy
+
+  mariadb:
+    image: mariadb
+    container_name: mariadb
+    build:
+      context: ./requirements/mariadb
+      dockerfile: Dockerfile
+    volumes:
+      - mariadb:/var/lib/mysql
+    expose:
+      - "3306"
+    networks:
+      - inception
+    restart: unless-stopped
+    env_file: .env
+    healthcheck:
+    # Ping le serveur avec le nouveau mdp root pour s'assurer qu'il est bien actif
+      test: mysqladmin ping --host=localhost -p${SQL_ROOT_PASSWORD}
+      interval: 5s
+      timeout: 1s
+      retries: 20
+      start_period: 5s
