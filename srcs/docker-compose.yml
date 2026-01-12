@@ -1,5 +1,3 @@
-version: '3.8'
-
 # Reseau virtuel qui lie tous les conteneurs
 networks:
   inception:
@@ -49,13 +47,7 @@ services:
       - inception
     restart: unless-stopped
     env_file: .env
-    healthcheck:
-      # Ping le service sur le port 443 en masquant les erreurs faibles mais en loggant les erreurs serrieuses, ignore le certificat ssl, silencieux (pas de barre de progression etc)
-      test: 'curl -kfsSL https://localhost:443/status'
-      interval: 5s
-      timeout: 1s
-      retries: 10
-      start_period: 5s
+  # Pas de healthcheck car attend les deux autres pour se setup;
 
   wordpress:
     image: wordpress
@@ -91,7 +83,7 @@ services:
     restart: unless-stopped
     env_file: .env
     healthcheck:
-    # Ping le serveur avec le nouveau mdp root pour s'assurer qu'il est bien actif
+    # Ping le serveur avec le nouveau mdp root pour s'assurer qu'il est bien actif et setup
       test: mysqladmin ping --host=localhost -p${SQL_ROOT_PASSWORD}
       interval: 5s
       timeout: 1s

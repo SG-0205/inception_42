@@ -43,5 +43,5 @@ if [ ! -d /run/php ]; then
     mkdir /run/php;
 fi
 
-# Lancer php-fpm en frontground pour eviter la fermeture auto
+# Lancer php-fpm en foreground pour eviter la fermeture auto
 exec /usr/sbin/php-fpm8.2 -F -R

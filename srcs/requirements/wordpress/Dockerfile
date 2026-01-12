@@ -44,3 +44,8 @@ WORKDIR /var/www/html/wordpress
 
 # Lance le script de config lors du build
 ENTRYPOINT [ "bash", "/wp_conf.sh" ]
+
+# Sur la VM
+#	Pour pouvoir utiliser le nom de domaine personnalise, il faut ajouter login.42.fr a la liste des hosts sur 127.0.0.1
+#	sudo nano /etc/hosts
+#	127.0.0.1	login.42.fr (remplacer login)
